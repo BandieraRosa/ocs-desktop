@@ -17,7 +17,9 @@
 		"prepare": "husky",
 		"postinstall": "pnpm --filter @ocs-desktop/app exec install-electron",
 		"setup": "bash ./scripts/setup.sh",
-		"dev": "pnpm --filter @ocs-desktop/app dev"
+		"dev": "pnpm --filter @ocs-desktop/app dev",
+		"ocr:build:linux": "bash packages/ocr-cli/scripts/build-linux.sh",
+		"ocr:install:linux": "node scripts/ocr/install.js"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "^19.0.0",

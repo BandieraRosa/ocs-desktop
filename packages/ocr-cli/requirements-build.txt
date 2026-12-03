@@ -1,0 +1,15 @@
+# OCS 桌面端 OCR 识别模块 — Linux x64 打包依赖（对应 .github/workflows/build-ocr.yml 的 ubuntu-22.04 + Python 3.10）
+#
+# ⚠️ ddddocr 必须固定 1.5.6，不能用最新版：
+#   ddddocr 1.6.x 重写了 slide_match 返回值（target 变成拼图中心点 [x, y] 两元数组，
+#   额外返回 target_x/target_y/confidence），不再返回客户端契约要求的 [x1, y1, x2, y2] 四元框；
+#   客户端 packages/app/src/utils/ocr.ts 以 target[0] 作为缺口左边缘坐标，1.6.x 会导致拖动位置偏移。
+#   1.5.6 为最后一个输出 {"target_x": int, "target_y": int, "target": [x1,y1,x2,y2]} 的版本。
+#
+# 其余为 ddddocr 的传递依赖，一并固定保证多次构建产物一致（reproducible）。
+ddddocr==1.5.6
+pyinstaller==6.22.3
+pillow==12.3.0
+onnxruntime==1.23.2
+opencv-python-headless==5.1.0.95
+numpy==2.2.6

@@ -205,6 +205,7 @@ packages/common/src/
   - `launch` 阶段（关键路径，失败中断启动）：extensionDevMode → userscriptPermission → extensionVerify
   - `post` 阶段（后台段，失败仅告警）：userscriptInstaller → extensionHomepage → userscriptSync（scriptcat/tampermonkey 双向同步）→ siteCache
 - 脚本基类在 `packages/common/src/scripts/`，worker 即沙箱宿主（无独立 loader/sandbox 文件）。
+- **OCR 验证码识别模块**（`packages/ocr-cli/`，ddddocr 包装 CLI）：`needOCR: true` 的自动化程序启动前由 `canOCR()` 检测本地模块，运行时经主进程本地服务器 `POST /ocr` 调用；构建、本地安装与 Linux 支持细节见 [ocr-module.md](./ocr-module.md)。
 
 ## 7. worker / 浏览器子进程
 
@@ -280,6 +281,10 @@ pnpm --filter @ocs-desktop/app gen:contract:check  # 契约防漂移检查
 
 pnpm test                         # vitest（common + app）
 node scripts/chrome.install.js [version] [platform]   # 内置浏览器维护脚本
+
+# OCR 验证码识别模块（Linux：本地构建 PyInstaller 产物 → 安装到软件数据目录）
+bash packages/ocr-cli/scripts/build-linux.sh           # 构建 dist/ocr-linux.zip
+node scripts/ocr/install.js                           # 安装到 OCS Desktop 数据目录
 ```
 
 ## 13. 重要注意事项
@@ -307,5 +312,6 @@ node scripts/chrome.install.js [version] [platform]   # 内置浏览器维护脚
 | 新增系统编排脚本 | `packages/app/src/scripts/system/` |
 | 关闭流程 | `packages/app/index.ts` + `close.watchdog.ts` + `web/src/utils/browser.ts` |
 | 本地服务路由 | `packages/app/src/tasks/startup.server.ts` |
+| OCR 识别模块（CLI/构建/本地安装） | `packages/ocr-cli/` + `scripts/ocr/install.js`（文档：`docs/ocr-module.md`） |
 | 打包配置 | `packages/app/electron.builder.json` |
 | 渲染层 bridge | `packages/web/src/utils/bridge.ts` |

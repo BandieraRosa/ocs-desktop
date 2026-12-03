@@ -51,7 +51,16 @@ jobs:
           cache: pip
 
       - name: 安装依赖
-        run: pip install ddddocr pyinstaller pillow
+        # ⚠️ ddddocr 必须固定 1.5.6（勿用 latest）：1.6.x 重写了 slide_match 返回值，
+        # target 变为拼图中心点两元数组 [x, y]，破坏客户端 ocr.ts 的 [x1,y1,x2,y2] 契约
+        # （target[0] 被当作缺口左边缘坐标）。固定清单见 packages/ocr-cli/requirements-build.txt
+        run: pip install "ddddocr==1.5.6" pyinstaller pillow
+
+      # Linux 产物是本次新增发布目标：使用全量固定清单（onnxruntime/opencv/numpy 等）保证可复现；
+      # win32/darwin 仍沿用上面的简单安装，避免历史平台解析差异导致流水线抖动。
+      - name: 安装依赖（linux 固定清单）
+        if: matrix.platform == 'linux'
+        run: pip install -r packages/ocr-cli/requirements-build.txt
 
       - name: 生成冒烟测试验证码图
         run: python packages/ocr-cli/scripts/make_test_captcha.py
@@ -66,6 +75,27 @@ jobs:
       - name: 冒烟测试（OCR 识别跑通即可，不校验准确率）
         shell: bash
         run: ./dist/ocr/${{ matrix.exe }} --ocr ./captcha_test.png
+
+      # 滑块验证码是客户端唯一依赖结构契约的能力：target 必须为 4 元框 [x1,y1,x2,y2]，
+      # 客户端取 target[0] 作为缺口左边缘。ddddocr 1.6.x 起改成两元中心点，
+      # 故这里对构建产物做契约断言（与 packages/app/src/utils/ocr.ts parseDetResult 对齐）。
+      - name: 滑块识别契约冒烟（target 4 元框）
+        shell: bash
+        run: |
+          python packages/ocr-cli/scripts/make_test_slider.py --output-dir .
+          ./dist/ocr/${{ matrix.exe }} --det-target ./slide_target.png --det-bg ./slide_bg.png > det.out
+          python - det.out <<'PY'
+          import json
+          import sys
+
+          raw = open(sys.argv[1], encoding='utf-8').read().strip()
+          data = json.loads(raw.replace("'", '"'))
+          target = data.get('target')
+          assert isinstance(data.get('target_y'), int), f'target_y 非整数: {data!r}'
+          assert isinstance(target, list) and len(target) == 4, f'target 非四元数组: {data!r}'
+          assert all(isinstance(v, int) for v in target), f'target 元素非整数: {target!r}'
+          print('滑块 dict 契约校验通过:', data)
+          PY
 
       - name: 打包 zip（unix 必须 zip -y 保留符号链接）
         shell: bash

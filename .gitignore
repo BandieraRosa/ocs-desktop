@@ -160,3 +160,7 @@ releases/
 .yarn/install-state.gz
 .pnp.*
 nul
+
+# OCR 验证码识别模块本地构建产物（packages/ocr-cli/scripts/build-linux.sh）
+.venv-ocr/
+build/ocr-*/
